@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Button Playground</title>
+<style>
+  :root {
+    --bg: #0f1220;
+    --fg: #f4f4f8;
+    --accent: #7c5cff;
+    --card: #1a1e33;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    min-height: 100vh;
+    font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+    background: var(--bg);
+    color: var(--fg);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 3rem 1.5rem;
+    transition: background 0.6s ease, color 0.6s ease;
+    overflow-x: hidden;
+  }
+  h1 {
+    margin-bottom: 0.25rem;
+    font-size: 2rem;
+  }
+  p.subtitle {
+    opacity: 0.7;
+    margin-top: 0;
+    margin-bottom: 2.5rem;
+  }
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 1.25rem;
+    width: 100%;
+    max-width: 900px;
+  }
+  .card {
+    background: var(--card);
+    border-radius: 14px;
+    padding: 1.5rem;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.75rem;
+    box-shadow: 0 4px 18px rgba(0,0,0,0.25);
+    position: relative;
+  }
+  .card h3 { margin: 0; }
+  .card p { margin: 0; font-size: 0.85rem; opacity: 0.7; text-align: center; }
+  button.action {
+    border: none;
+    border-radius: 999px;
+    padding: 0.75rem 1.5rem;
+    font-size: 1rem;
+    font-weight: 600;
+    cursor: pointer;
+    background: var(--accent);
+    color: white;
+    transition: transform 0.15s ease, box-shadow 0.15s ease;
+  }
+  button.action:hover { transform: translateY(-2px); box-shadow: 0 6px 16px rgba(124,92,255,0.4); }
+  button.action:active { transform: translateY(0); }
+
+  #runaway {
+    position: relative;
+  }
+
+  #secretOutput {
+    min-height: 1.5em;
+    font-family: "Courier New", monospace;
+    font-size: 1rem;
+    letter-spacing: 0.5px;
+  }
+
+  canvas#fx {
+    position: fixed;
+    top: 0; left: 0;
+    width: 100vw; height: 100vh;
+    pointer-events: none;
+    z-index: 999;
+  }
+
+  footer {
+    margin-top: 3rem;
+    opacity: 0.4;
+    font-size: 0.8rem;
+  }
+</style>
+</head>
+<body>
+
+<h1>🎛️ Button Playground</h1>
+<p class="subtitle">A grab-bag of buttons that do something more interesting than nothing.</p>
+
+<div class="grid">
+
+  <div class="card">
+    <h3>Confetti Burst</h3>
+    <p>Click to launch confetti from the button.</p>
+    <button class="action" id="confettiBtn">🎉 Celebrate</button>
+  </div>
+
+  <div class="card">
+    <h3>Fireworks</h3>
+    <p>Click anywhere on the page after pressing this.</p>
+    <button class="action" id="fireworksBtn">🎆 Arm Fireworks</button>
+  </div>
+
+  <div class="card">
+    <h3>Runaway Button</h3>
+    <p>Try to click it. Good luck.</p>
+    <button class="action" id="runaway">😈 Catch Me</button>
+  </div>
+
+  <div class="card">
+    <h3>Theme Shuffle</h3>
+    <p>Randomizes the whole page's color palette.</p>
+    <button class="action" id="themeBtn">🎨 Shuffle Theme</button>
+  </div>
+
+  <div class="card">
+    <h3>Secret Message</h3>
+    <p>Decrypts a message, one character at a time.</p>
+    <button class="action" id="secretBtn">🔐 Decrypt</button>
+    <div id="secretOutput"></div>
+  </div>
+
+  <div class="card">
+    <h3>Screen Shake</h3>
+    <p>Because sometimes a page needs to feel your rage.</p>
+    <button class="action" id="shakeBtn">💥 Shake It</button>
+  </div>
+
+</div>
+
+<footer>No servers, no tracking, no dependencies. Just buttons.</footer>
+
+<canvas id="fx"></canvas>
+
+<script>
+  const canvas = document.getElementById('fx');
+  const ctx = canvas.getContext('2d');
+  function resize() {
+    canvas.width = window.innerWidth;
+    canvas.height = window.innerHeight;
+  }
+  resize();
+  window.addEventListener('resize', resize);
+
+  let particles = [];
+
+  function spawnConfetti(x, y, count = 80) {
+    const colors = ['#7c5cff', '#ff5c8a', '#5cffb0', '#ffd75c', '#5cc9ff'];
+    for (let i = 0; i < count; i++) {
+      particles.push({
+        x, y,
+        vx: (Math.random() - 0.5) * 10,
+        vy: Math.random() * -10 - 2,
+        gravity: 0.3,
+        size: Math.random() * 6 + 4,
+        color: colors[Math.floor(Math.random() * colors.length)],
+        life: 100,
+        rotation: Math.random() * 360,
+        vr: (Math.random() - 0.5) * 20,
+        type: 'confetti'
+      });
+    }
+  }
+
+  function spawnFirework(x, y) {
+    const hue = Math.floor(Math.random() * 360);
+    const count = 60;
+    for (let i = 0; i < count; i++) {
+      const angle = (Math.PI * 2 * i) / count;
+      const speed = Math.random() * 5 + 2;
+      particles.push({
+        x, y,
+        vx: Math.cos(angle) * speed,
+        vy: Math.sin(angle) * speed,
+        gravity: 0.05,
+        size: 3,
+        color: `hsl(${hue + Math.random() * 40 - 20}, 100%, 60%)`,
+        life: 60,
+        type: 'spark'
+      });
+    }
+  }
+
+  function animate() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    particles = particles.filter(p => p.life > 0);
+    for (const p of particles) {
+      p.x += p.vx;
+      p.y += p.vy;
+      p.vy += p.gravity;
+      p.life -= 1;
+      if (p.type === 'confetti') p.rotation += p.vr;
+
+      ctx.save();
+      ctx.globalAlpha = Math.max(p.life / 100, 0);
+      ctx.translate(p.x, p.y);
+      if (p.type === 'confetti') {
+        ctx.rotate((p.rotation * Math.PI) / 180);
+        ctx.fillStyle = p.color;
+        ctx.fillRect(-p.size / 2, -p.size / 2, p.size, p.size);
+      } else {
+        ctx.fillStyle = p.color;
+        ctx.beginPath();
+        ctx.arc(0, 0, p.size, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+    requestAnimationFrame(animate);
+  }
+  animate();
+
+  // Confetti button
+  document.getElementById('confettiBtn').addEventListener('click', (e) => {
+    const rect = e.target.getBoundingClientRect();
+    spawnConfetti(rect.left + rect.width / 2, rect.top);
+  });
+
+  // Fireworks: arm, then click anywhere
+  let fireworksArmed = false;
+  const fireworksBtn = document.getElementById('fireworksBtn');
+  fireworksBtn.addEventListener('click', () => {
+    fireworksArmed = !fireworksArmed;
+    fireworksBtn.textContent = fireworksArmed ? '🎆 Armed! Click page…' : '🎆 Arm Fireworks';
+  });
+  document.addEventListener('click', (e) => {
+    if (fireworksArmed && e.target !== fireworksBtn) {
+      spawnFirework(e.clientX, e.clientY);
+    }
+  });
+
+  // Runaway button
+  const runaway = document.getElementById('runaway');
+  let dodges = 0;
+  runaway.addEventListener('mouseenter', () => {
+    if (dodges >= 6) return; // eventually let them win
+    dodges++;
+    const parent = runaway.closest('.card');
+    const maxX = parent.clientWidth - runaway.offsetWidth;
+    const maxY = parent.clientHeight - runaway.offsetHeight;
+    const x = Math.random() * Math.max(maxX, 0);
+    const y = Math.random() * Math.max(maxY, 0);
+    runaway.style.position = 'absolute';
+    runaway.style.left = x + 'px';
+    runaway.style.top = y + 'px';
+  });
+  runaway.addEventListener('click', () => {
+    runaway.textContent = '🏆 Caught!';
+    runaway.style.position = 'static';
+  });
+
+  // Theme shuffle
+  document.getElementById('themeBtn').addEventListener('click', () => {
+    const root = document.documentElement.style;
+    const hue = Math.floor(Math.random() * 360);
+    root.setProperty('--bg', `hsl(${hue}, 35%, 10%)`);
+    root.setProperty('--card', `hsl(${hue}, 35%, 16%)`);
+    root.setProperty('--accent', `hsl(${(hue + 140) % 360}, 80%, 65%)`);
+  });
+
+  // Secret message decrypt
+  const messages = [
+    "the cake is a lie, but the button is real",
+    "you found the secret button club",
+    "42 was the answer all along",
+    "there is no spoon, only onclick handlers"
+  ];
+  document.getElementById('secretBtn').addEventListener('click', () => {
+    const target = messages[Math.floor(Math.random() * messages.length)];
+    const output = document.getElementById('secretOutput');
+    const chars = "!<>-_\\/[]{}—=+*^?#________";
+    let iterations = 0;
+    clearInterval(output._interval);
+    output._interval = setInterval(() => {
+      output.textContent = target
+        .split("")
+        .map((letter, index) => {
+          if (letter === " ") return " ";
+          if (index < iterations) return target[index];
+          return chars[Math.floor(Math.random() * chars.length)];
+        })
+        .join("");
+      if (iterations >= target.length) clearInterval(output._interval);
+      iterations += 1 / 3;
+    }, 30);
+  });
+
+  // Screen shake
+  document.getElementById('shakeBtn').addEventListener('click', () => {
+    document.body.animate([
+      { transform: 'translate(0, 0)' },
+      { transform: 'translate(-10px, 4px)' },
+      { transform: 'translate(8px, -6px)' },
+      { transform: 'translate(-6px, 6px)' },
+      { transform: 'translate(6px, -4px)' },
+      { transform: 'translate(0, 0)' }
+    ], { duration: 400, easing: 'ease-in-out' });
+  });
+</script>
+
+</body>
+</html>
