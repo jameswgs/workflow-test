@@ -308,6 +308,52 @@
       { transform: 'translate(0, 0)' }
     ], { duration: 400, easing: 'ease-in-out' });
   });
+
+  // Randomly drop a button off the bottom of the screen, then fade it back in
+  const dropTargets = Array.from(document.querySelectorAll('button.action'));
+  const dropping = new Set();
+
+  function dropAndFade(btn) {
+    dropping.add(btn);
+    const originalPointerEvents = btn.style.pointerEvents;
+    btn.style.pointerEvents = 'none';
+
+    const rect = btn.getBoundingClientRect();
+    const distance = window.innerHeight - rect.top + 60;
+
+    const fall = btn.animate([
+      { transform: 'translateY(0)', opacity: 1 },
+      { transform: `translateY(${distance}px)`, opacity: 1, offset: 0.7 },
+      { transform: `translateY(${distance}px)`, opacity: 0 }
+    ], { duration: 650, easing: 'cubic-bezier(.55,0,1,.45)', fill: 'forwards' });
+
+    fall.onfinish = () => {
+      const hiddenPause = 400 + Math.random() * 900;
+      setTimeout(() => {
+        fall.cancel();
+        const fadeIn = btn.animate(
+          [{ opacity: 0 }, { opacity: 1 }],
+          { duration: 600, easing: 'ease-out', fill: 'forwards' }
+        );
+        fadeIn.onfinish = () => {
+          fadeIn.cancel();
+          btn.style.pointerEvents = originalPointerEvents;
+          dropping.delete(btn);
+        };
+      }, hiddenPause);
+    };
+  }
+
+  function scheduleRandomDrop() {
+    setTimeout(() => {
+      const available = dropTargets.filter(b => !dropping.has(b));
+      if (available.length) {
+        dropAndFade(available[Math.floor(Math.random() * available.length)]);
+      }
+      scheduleRandomDrop();
+    }, 1800 + Math.random() * 3200);
+  }
+  scheduleRandomDrop();
 </script>
 
 </body>
